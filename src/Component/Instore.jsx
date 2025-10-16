@@ -7,6 +7,7 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableFooter from '@mui/material/TableFooter';
 import TableHead from '@mui/material/TableHead';
+import { useEffect, useState } from 'react';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
@@ -15,16 +16,20 @@ import FirstPageIcon from '@mui/icons-material/FirstPage';
 import KeyboardArrowLeft from '@mui/icons-material/KeyboardArrowLeft';
 import KeyboardArrowRight from '@mui/icons-material/KeyboardArrowRight';
 import LastPageIcon from '@mui/icons-material/LastPage';
+import { useNavigate } from 'react-router-dom';
 
 function TablePaginationActions(props) {
     const theme = useTheme();
     const { count, page, rowsPerPage, onPageChange } = props;
+
+
 
     const handleFirstPageButtonClick = (event) => onPageChange(event, 0);
     const handleBackButtonClick = (event) => onPageChange(event, page - 1);
     const handleNextButtonClick = (event) => onPageChange(event, page + 1);
     const handleLastPageButtonClick = (event) =>
         onPageChange(event, Math.max(0, Math.ceil(count / rowsPerPage) - 1));
+
 
     return (
         <Box sx={{ flexShrink: 0, ml: 2.5, mr: 1 }}>
@@ -64,34 +69,42 @@ function TablePaginationActions(props) {
     );
 }
 
-function createData(name, calories, fat) {
-    return { name, calories, fat };
+function createData(name, brand, price, description, image, quantity) {
+    return { name, brand, price, description, image, quantity };
 }
 
-const rows = [
-    createData('Cupcake', 305, 3.7),
-    createData('Donut', 452, 25.0),
-    createData('Eclair', 262, 16.0),
-    createData('Frozen yoghurt', 159, 6.0),
-    createData('Gingerbread', 356, 16.0),
-    createData('Honeycomb', 408, 3.2),
-    createData('Ice cream sandwich', 237, 9.0),
-    createData('Jelly Bean', 375, 0.0),
-    createData('KitKat', 518, 26.0),
-    createData('Lollipop', 392, 0.2),
-    createData('Marshmallow', 318, 0),
-    createData('Nougat', 360, 19.0),
-    createData('Oreo', 437, 18.0),
-].sort((a, b) => (a.calories < b.calories ? -1 : 1));
 
 export default function CustomPaginationActionsTable() {
     const [page, setPage] = React.useState(0);
-    const [rowsPerPage, setRowsPerPage] = React.useState(5);
-
+    const [rowsPerPage, setRowsPerPage] = React.useState(15);
+    const [rows, setRows] = useState([]);
+    useEffect(() => {
+        fetch('http://localhost:3500/inventory')
+            .then((response) => response.json())
+            .then((data) => setRows(data))
+            .catch((error) => console.error('Error fetching data:', error));
+    }, []);
     // To avoid layout jump when last page has fewer rows
     const emptyRows = page > 0 ? Math.max(0, (1 + page) * rowsPerPage - rows.length) : 0;
 
     const handleChangePage = (event, newPage) => setPage(newPage);
+    const navigate = useNavigate();
+    const handleClick = (id) => {
+        const confirmDelete = window.confirm('Are you sure you want to remove this item?');
+        if (confirmDelete) {
+            fetch(`http://localhost:3500/inventory/${id}`, {
+                // Navigate to a dynamic route with the id
+                method: 'DELETE',
+            })
+                .then((response) => {
+                })
+                .then(() => {
+                    const remaining = rows.filter(row => row._id !== id);
+                    setRows(remaining);
+                })
+                .catch((error) => console.error('Error deleting item:', error));
+        };
+    }
 
     const handleChangeRowsPerPage = (event) => {
         setRowsPerPage(parseInt(event.target.value, 10));
@@ -111,14 +124,26 @@ export default function CustomPaginationActionsTable() {
                 <Table sx={{}} aria-label="custom pagination table">
                     <TableHead>
                         <TableRow sx={{}}>
-                            <TableCell sx={{ fontWeight: 'bold', color: 'primary.dark' }}>Dessert</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 'bold', color: 'primary.dark' }}>  Calories
+                            <TableCell sx={{ fontWeight: 'bold', color: 'primary.dark' }}>Name</TableCell>
+                            <TableCell sx={{ fontWeight: 'bold', color: 'primary.dark' }}>  Brand
                             </TableCell>
                             <TableCell
-                                align="right"
                                 sx={{ fontWeight: 'bold', color: 'primary.dark' }}
                             >
-                                Fat (g)
+                                Description
+                            </TableCell>
+                            <TableCell sx={{ fontWeight: 'bold', color: 'primary.dark' }}>Price</TableCell>
+                            <TableCell sx={{ fontWeight: 'bold', color: 'primary.dark' }}>  Quantity
+                            </TableCell>
+                            <TableCell
+                                sx={{ fontWeight: 'bold', color: 'primary.dark' }}
+                            >
+                                Image
+                            </TableCell>
+                            <TableCell
+                                sx={{ fontWeight: 'bold', color: 'primary.dark' }}
+                            >
+                                Action
                             </TableCell>
                         </TableRow>
                     </TableHead>
@@ -127,14 +152,49 @@ export default function CustomPaginationActionsTable() {
                             ? rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                             : rows
                         ).map((row) => (
-                            <TableRow key={row.name} hover>
+                            <TableRow key={rows.id} hover>
                                 <TableCell component="th" scope="row">
                                     {row.name}
                                 </TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>
-                                    {row.calories}
+                                <TableCell component="th" scope="row">
+                                    {row.brand}
                                 </TableCell>
-                                <TableCell align="right">{row.fat}</TableCell>
+                                <TableCell
+                                    component="th" scope="row">
+                                    {row.description}
+                                </TableCell>
+                                <TableCell
+                                    component="th" scope="row">
+                                    {row.price}
+                                </TableCell>
+                                <TableCell component="th" scope="row">
+                                    {row.quantity}
+                                </TableCell>
+                                <TableCell component="th" scope="row">
+
+                                    <img src={row.image} alt={row.name} style={{ width: '50px' }} />
+                                   
+
+                                </TableCell>
+                                <TableCell component="th" scope="row">
+                                    <button  onClick={() => handleClick(row._id)
+
+                                    }
+                                        style={{
+                                            backgroundColor: '#ff4d4d',
+                                            border: 'none',
+                                            color: 'black'
+                                        }}>Remove</button>
+                                    <button success
+                                        style={{
+                                            marginLeft: '25%',
+                                            width: '30%',
+                                            backgroundColor: '#4CAF50',
+                                            border: 'none',
+                                            color: 'black'
+                                        }}>Edit</button>
+
+                                </TableCell>
                             </TableRow>
                         ))}
                         {emptyRows > 0 && (
